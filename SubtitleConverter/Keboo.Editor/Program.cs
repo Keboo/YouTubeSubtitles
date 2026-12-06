@@ -30,6 +30,8 @@ public class Program
 
     public static Task<int> Main(string[] args)
     {
+        ProcessEnvironment.LoadUserPath();
+
         Command processAll = new("process")
         {
             TempDirectory, 

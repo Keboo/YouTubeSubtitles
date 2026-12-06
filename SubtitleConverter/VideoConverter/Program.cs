@@ -15,6 +15,8 @@ class Program
 {
     static Task<int> Main(string[] args)
     {
+        ProcessEnvironment.LoadUserPath();
+
         Option<string> twitchUserId = Option("--twitch-user-id");
         Option<string> twitchClientId = Option("--twitch-client-id");
         Option<string> twitchClientSecret = Option("--twitch-client-secret");
