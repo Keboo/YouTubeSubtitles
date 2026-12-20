@@ -46,11 +46,11 @@
     },
     "Generate Descriptions": {
       "commandName": "Project",
-      "commandLineArgs": "youtube description --transcript-directory ../../../../../Subtitles --model \"gemini-3.8-flash\""
+      "commandLineArgs": "youtube description --transcript-directory ..\\..\\..\\..\\..\\Subtitles --model \"gemini-4-hydrogen\""
     },
     "Regenerate Thumbnail": {
       "commandName": "Project",
-      "commandLineArgs": "youtube thumbnail --youtube-id JLxoE91tXn8 --transcript-directory ..\\..\\..\\..\\..\\Subtitles --model \"gemini-3.8-flash\""
+      "commandLineArgs": "youtube thumbnail --youtube-id JLxoE91tXn8 --transcript-directory ..\\..\\..\\..\\..\\Subtitles --model \"gemini-4-hydrogen\""
     },
     "Process All": {
       "commandName": "Project",

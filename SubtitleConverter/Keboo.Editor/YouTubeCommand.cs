@@ -93,7 +93,7 @@ public partial class YouTubeCommand : Command
 
     private static Option<string> DescriptionModelOption { get; } = new("--model")
     {
-        Description = "Copilot model to use for description generation",
+        Description = "Copilot model to use for metadata generation (auto selects an available model)",
         DefaultValueFactory = _ => "auto"
     };
 
@@ -612,7 +612,7 @@ public partial class YouTubeCommand : Command
             CopilotPromptResult result;
             try
             {
-                Console.WriteLine($"Generating video data for '{youTubeId}': {youTubeVideo.Snippet?.Title}");
+                Console.WriteLine($"Generating video data for '{youTubeId}' with Copilot model '{model}': {youTubeVideo.Snippet?.Title}");
                 result = await CopilotCli.ExecutePromptWithAttachmentAsync(prompt, model, token);
             }
             catch (Win32Exception ex)
@@ -944,18 +944,20 @@ public partial class YouTubeCommand : Command
                 return false;
             }
 
-            string? generatedTitle = root.TryGetProperty("title", out JsonElement titleElement) ? titleElement.GetString() : null;
-            string? generatedDescription = root.TryGetProperty("description", out JsonElement descriptionElement) ? descriptionElement.GetString() : null;
+            string? generatedTitle = root.TryGetProperty("title", out JsonElement titleElement) &&
+                titleElement.ValueKind == JsonValueKind.String ? titleElement.GetString() : null;
+            string? generatedDescription = root.TryGetProperty("description", out JsonElement descriptionElement) &&
+                descriptionElement.ValueKind == JsonValueKind.String ? descriptionElement.GetString() : null;
 
             if (string.IsNullOrWhiteSpace(generatedTitle))
             {
-                error = "Generated title was empty.";
+                error = "Generated title was missing, empty, or not a string.";
                 return false;
             }
 
             if (string.IsNullOrWhiteSpace(generatedDescription))
             {
-                error = "Generated description was empty.";
+                error = "Generated description was missing, empty, or not a string.";
                 return false;
             }
 
@@ -997,6 +999,12 @@ public partial class YouTubeCommand : Command
             string cleanedDescription = generatedDescription
                 .Replace(TodoDescriptionMarker, string.Empty, StringComparison.Ordinal)
                 .Trim();
+
+            if (string.IsNullOrWhiteSpace(cleanedDescription))
+            {
+                error = "Generated description was empty after removing the replacement marker.";
+                return false;
+            }
 
             if (!TryReadGeneratedCoverText(root, out var coverText, out error))
             {
