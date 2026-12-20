@@ -629,10 +629,7 @@ public partial class YouTubeCommand : Command
             if (!result.Success)
             {
                 Console.Error.WriteLine($"Copilot CLI failed to generate metadata for video '{youTubeId}'.");
-                if (!string.IsNullOrWhiteSpace(result.StandardError))
-                {
-                    Console.Error.WriteLine(result.StandardError.Trim());
-                }
+                result.WriteDiagnostics(Console.Error);
                 failed++;
                 continue;
             }
@@ -643,6 +640,7 @@ public partial class YouTubeCommand : Command
                 if (!TryParseGeneratedVideoUpdate(result.MessageContent, out var videoUpdate, out string parseError))
                 {
                     Console.Error.WriteLine($"Failed to parse generated metadata for video '{youTubeId}': {parseError}");
+                    result.WriteDiagnostics(Console.Error);
                     failed++;
                     continue;
                 }
@@ -657,6 +655,7 @@ public partial class YouTubeCommand : Command
             else if (!TryParseGeneratedCoverText(result.MessageContent, out coverText, out string parseError))
             {
                 Console.Error.WriteLine($"Failed to parse generated cover image text for video '{youTubeId}': {parseError}");
+                result.WriteDiagnostics(Console.Error);
                 failed++;
                 continue;
             }
@@ -729,8 +728,21 @@ public partial class YouTubeCommand : Command
             return false;
         }
 
-        prompt = BuildTranscriptDescriptionPrompt(video, transcriptFile.FullName);
-        return true;
+        try
+        {
+            prompt = BuildTranscriptDescriptionPrompt(video, transcriptFile.FullName);
+            return true;
+        }
+        catch (IOException ex)
+        {
+            error = $"Could not read transcript '{transcriptFile.FullName}': {ex.Message}";
+            return false;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            error = $"Could not read transcript '{transcriptFile.FullName}': {ex.Message}";
+            return false;
+        }
     }
 
     private static async Task<List<YouTubeVideo>> GetTargetVideosForDescriptionAsync(ParseResult ctx, YouTubeService service, CancellationToken token)
@@ -866,9 +878,10 @@ public partial class YouTubeCommand : Command
             ? string.Join(", ", tags)
             : "(none)";
         string allowedTags = string.Join(", ", CommonVideoTags);
+        string transcript = File.ReadAllText(transcriptFilePath);
 
         return $$"""
-            Generate YouTube metadata from the transcript markdown file {{transcriptFilePath}}
+            Generate YouTube metadata from the transcript markdown provided below.
 
             Return ONLY a valid JSON object with this exact shape:
             {"title":"...","description":"...","tags":["tag1","tag2"],"coverTitle":"...","coverProject":"...","coverTech":"..."}
@@ -892,6 +905,9 @@ public partial class YouTubeCommand : Command
             {{description}}
             - Current tags: {{currentTags}}
             - Allowed tags: {{allowedTags}}
+
+            Transcript markdown:
+            {{transcript}}
             """;
     }
 
